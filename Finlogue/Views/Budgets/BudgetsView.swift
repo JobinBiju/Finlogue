@@ -150,7 +150,7 @@ struct BudgetsView: View {
                             .foregroundStyle(.white)
                             .frame(width: 44, height: 44)
                             .background(FinTheme.coral, in: Circle())
-                            .shadow(color: FinTheme.coral.opacity(0.28), radius: 12, x: 0, y: 8)
+                            .shadow(color: FinTheme.coral.opacity(0.18), radius: 6, x: 0, y: 3)
                     }
                     .buttonStyle(.pressableIcon)
                 }

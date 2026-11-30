@@ -69,27 +69,37 @@ struct PersonDetailView: View {
         return (shares + settlements + borrowed).sorted { $0.date > $1.date }
     }
 
+    /// The most recent real settlement (a "previous debt" opening entry has
+    /// no account and isn't one). Activity after it is what the balance is
+    /// made of; everything before is history.
+    private var lastSettlement: Transaction? {
+        (person.transactions ?? [])
+            .filter { $0.isSettlement && $0.account != nil }
+            .max { $0.date < $1.date }
+    }
+
+    private var recentEntries: [LedgerEntry] {
+        guard let settled = lastSettlement else { return ledger }
+        return ledger.filter { $0.date > settled.date }
+    }
+
+    private var earlierEntries: [LedgerEntry] {
+        guard let settled = lastSettlement else { return [] }
+        return ledger.filter { $0.date <= settled.date }
+    }
+
     var body: some View {
         List {
             headerSection
             balanceSection
             if !ledger.isEmpty {
-                Section {
-                    ForEach(ledger) { entry in
-                        ledgerRow(entry)
-                            .contentShape(Rectangle())
-                            .onTapGesture { edit(entry) }
-                            .swipeActions(edge: .trailing) {
-                                Button {
-                                    edit(entry)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(.orange)
-                            }
-                    }
-                } header: {
-                    SectionHeader("Activity")
+                let recent = recentEntries
+                let earlier = earlierEntries
+                if !recent.isEmpty {
+                    activitySection(recent, title: lastSettlement == nil ? "Activity" : "Since last settled")
+                }
+                if !earlier.isEmpty {
+                    activitySection(earlier, title: recent.isEmpty ? "Activity" : "Earlier")
                 }
             }
         }
@@ -121,6 +131,26 @@ struct PersonDetailView: View {
         }
         .sheet(item: $editing) { target in
             editor(for: target)
+        }
+    }
+
+    private func activitySection(_ entries: [LedgerEntry], title: String) -> some View {
+        Section {
+            ForEach(entries) { entry in
+                ledgerRow(entry)
+                    .contentShape(Rectangle())
+                    .onTapGesture { edit(entry) }
+                    .swipeActions(edge: .trailing) {
+                        Button {
+                            edit(entry)
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
+                        }
+                        .tint(.orange)
+                    }
+            }
+        } header: {
+            SectionHeader(title)
         }
     }
 
@@ -211,13 +241,15 @@ struct PersonDetailView: View {
 
     // MARK: Outstanding balance + action
 
+    private var isSettled: Bool { abs(person.outstanding) <= 0.005 }
+
     private var balanceSection: some View {
         Section {
-            VStack(spacing: 16) {
+            VStack(spacing: 18) {
                 Text(person.initials)
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 66, height: 66)
+                    .frame(width: 56, height: 56)
                     .background(Color(hex: person.colorHex), in: Circle())
 
                 VStack(spacing: 4) {
@@ -225,71 +257,102 @@ struct PersonDetailView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(FinTheme.ink400)
                     Text(CurrencyFormatter.string(abs(person.outstanding)))
-                        .font(.system(size: 34, weight: .heavy))
-                        .kerning(-0.5)
+                        .font(.system(size: 36, weight: .heavy))
+                        .kerning(-0.6)
                         .foregroundStyle(balanceColor)
                         .monospacedDigit()
+                        .contentTransition(.numericText(value: person.outstanding))
+                        .animation(FinMotion.surface, value: person.outstanding)
+                    if let detail = balanceDetail {
+                        Text(detail)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(FinTheme.ink400)
+                            .padding(.top, 2)
+                    }
                 }
 
                 VStack(spacing: 10) {
-                    Button {
-                        FinHaptics.tap()
-                        showSettlement = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "arrow.left.arrow.right")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text("Settle up")
-                                .font(.system(size: 15, weight: .bold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(FinTheme.coral, in: Capsule())
-                        .shadow(color: FinTheme.coral.opacity(0.28), radius: 12, x: 0, y: 8)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        FinHaptics.tap()
-                        showLent = true
-                    } label: {
-                        Label("I paid for them", systemImage: "arrow.up.right")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(FinTheme.ink)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background {
-                                Capsule().strokeBorder(FinTheme.line, lineWidth: 1.5)
+                    if !isSettled {
+                        Button {
+                            FinHaptics.tap()
+                            showSettlement = true
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "arrow.left.arrow.right")
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text("Settle up")
+                                    .font(.system(size: 15, weight: .bold))
                             }
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(FinTheme.coral, in: Capsule())
+                            .shadow(color: FinTheme.coral.opacity(0.18), radius: 6, x: 0, y: 3)
+                        }
+                        .buttonStyle(.pressable)
+                        .transition(BlurSwap())
                     }
-                    .buttonStyle(.plain)
 
-                    Button {
-                        FinHaptics.tap()
-                        showBorrowed = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text("They paid for me")
-                                .font(.system(size: 15, weight: .bold))
+                    HStack(spacing: 10) {
+                        secondaryAction("I paid for them", symbol: "arrow.up.right") {
+                            showLent = true
                         }
-                        .foregroundStyle(FinTheme.ink)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background {
-                            Capsule().strokeBorder(FinTheme.line, lineWidth: 1.5)
+                        secondaryAction("They paid for me", symbol: "arrow.down.left") {
+                            showBorrowed = true
                         }
                     }
-                    .buttonStyle(.plain)
                 }
+                .animation(FinMotion.surface, value: isSettled)
             }
             .padding(20)
             .frame(maxWidth: .infinity)
             .listRowInsets(EdgeInsets())
             .listRowBackground(FinTheme.paper)
         }
+    }
+
+    private func secondaryAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button {
+            FinHaptics.tap()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .foregroundStyle(FinTheme.ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background {
+                Capsule().strokeBorder(FinTheme.line, lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.pressable)
+    }
+
+    /// One line of context under the figure: how many entries make it up and
+    /// since when.
+    private var balanceDetail: String? {
+        let count = recentEntries.count
+        guard count > 0 else {
+            if let settled = lastSettlement {
+                let when = settled.date.formatted(.dateTime.day().month(.abbreviated))
+                return isSettled ? "Settled \(when)" : "Last payment \(when)"
+            }
+            return nil
+        }
+        let entries = count == 1 ? "1 entry" : "\(count) entries"
+        if let settled = lastSettlement {
+            return "\(entries) since \(settled.date.formatted(.dateTime.day().month(.abbreviated)))"
+        }
+        if let first = ledger.last {
+            return "Since \(first.date.formatted(.dateTime.day().month(.abbreviated)))"
+        }
+        return entries
     }
 
     private var balanceCaption: String {
@@ -326,10 +389,10 @@ struct PersonDetailView: View {
                 tint: FinTheme.green,
                 title: transaction.account == nil ? "Previous debt to \(person.name)" : "\(person.name) paid you",
                 date: entry.date,
-                breakdown: nil,
+                breakdown: transaction.account.map { "To \($0.name)" },
                 amount: transaction.amount,
                 sign: "−",
-                amountColor: FinTheme.green
+                amountColor: FinTheme.red
             )
         case .settlement(let transaction):
             row(
@@ -337,7 +400,7 @@ struct PersonDetailView: View {
                 tint: FinTheme.coral,
                 title: transaction.account == nil ? "Previous debt from \(person.name)" : "You paid \(person.name)",
                 date: entry.date,
-                breakdown: nil,
+                breakdown: transaction.account.map { "From \($0.name)" },
                 amount: transaction.amount,
                 sign: "+",
                 amountColor: FinTheme.ink
@@ -359,10 +422,9 @@ struct PersonDetailView: View {
     /// "Bill ₹4,500 + ₹90 fee" — amount and charges shown separately.
     private func billBreakdown(_ transaction: Transaction?) -> String? {
         guard let transaction else { return nil }
-        var text = "Bill \(CurrencyFormatter.string(transaction.amount))"
-        if transaction.charges > 0 {
-            text += " + \(CurrencyFormatter.string(transaction.charges)) fee"
-        }
+        let ways = (transaction.splits ?? []).count + 1
+        var text = "Of \(CurrencyFormatter.string(transaction.amount + transaction.charges))"
+        if ways > 2 { text += " · \(ways) ways" }
         return text
     }
 
@@ -376,26 +438,25 @@ struct PersonDetailView: View {
                 .foregroundStyle(tint)
                 .frame(width: 36, height: 36)
                 .background(tint.opacity(0.14), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(FinTheme.ink)
                     .lineLimit(1)
-                Text(date.formatted(date: .abbreviated, time: .omitted))
+                Text([date.formatted(.dateTime.day().month(.abbreviated)), breakdown]
+                        .compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 12))
                     .foregroundStyle(FinTheme.ink400)
-                if let breakdown {
-                    Text(breakdown)
-                        .font(.system(size: 12))
-                        .foregroundStyle(FinTheme.ink400)
-                        .monospacedDigit()
-                }
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 12)
             Text("\(sign)\(CurrencyFormatter.string(amount))")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(amountColor)
                 .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
         }
         .padding(.vertical, 4)
         .listRowBackground(FinTheme.paper)
