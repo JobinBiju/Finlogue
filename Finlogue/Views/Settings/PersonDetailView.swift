@@ -20,6 +20,7 @@ struct PersonDetailView: View {
     @State private var showBorrowed = false
     @State private var showLent = false
     @State private var showEdit = false
+    @State private var showStatement = false
     @State private var editing: EditTarget?
 
     /// What an activity row opens. Keyed on the transaction, not the ledger
@@ -115,6 +116,9 @@ struct PersonDetailView: View {
         .sheet(isPresented: $showEdit) {
             PersonEditorView(person: person)
         }
+        .sheet(isPresented: $showStatement) {
+            PersonStatementView(person: person)
+        }
         .sheet(item: $editing) { target in
             editor(for: target)
         }
@@ -173,6 +177,19 @@ struct PersonDetailView: View {
                     .lineLimit(1)
                     .padding(.leading, 8)
                 Spacer()
+                Button {
+                    FinHaptics.tap()
+                    showStatement = true
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(FinTheme.ink)
+                        .frame(width: 44, height: 44)
+                        .background(FinTheme.paper, in: Circle())
+                        .shadow(color: FinTheme.shadowTint.opacity(0.06), radius: 4, x: 0, y: 2)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Share statement")
                 Button {
                     FinHaptics.tap()
                     showEdit = true

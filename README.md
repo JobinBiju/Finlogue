@@ -30,7 +30,7 @@ A personal finance tracker for **iPhone and Apple Watch**, built with **SwiftUI*
 
 - **Transactions** — add, edit, delete; income, expense, or **transfer**; notes; grouped by day with search and filters (type, account, category, **person**, date range). The name field suggests previously logged names as you type — tapping a suggestion also fills in that transaction's category, account, and amount for two-tap repeat entries.
 - **Charges** — record extra fees on top of the amount (e.g. a credit-card surcharge). The total `amount + charges` is what's deducted from the account and reflected in the credit-card billing cycle; the fee shows as a lighter line beneath the amount on each transaction.
-- **Split expenses & people** — split a bill by **exact amounts**, **equally**, or **weighted shares** including your own (e.g. you: 3, a friend: 2, another: 1). Share steppers and a live percentage breakdown show each person's portion; rounding keeps the amounts equal to the full bill including fees. The method and share counts are saved, so amount edits recalculate equal/weighted splits. Only **your share** counts toward spending, insights, and budgets while the full bill leaves your account. Each person has a **ledger** (Settings → People) with both directions of debt: **They paid for me** logs your spending covered by someone else, **I paid for them** logs money you lent or paid on their behalf, and **Settle up** records partial or full repayments. Enable **Previous debt** to record an existing balance without changing an account. People can be added inline, and the transaction list can be filtered by person.
+- **Split expenses & people** — split a bill by **exact amounts**, **equally**, or **weighted shares** including your own (e.g. you: 3, a friend: 2, another: 1). Share steppers and a live percentage breakdown show each person's portion; rounding keeps the amounts equal to the full bill including fees. The method and share counts are saved, so amount edits recalculate equal/weighted splits. Only **your share** counts toward spending, insights, and budgets while the full bill leaves your account. Each person has a **ledger** (Settings → People) with both directions of debt: **They paid for me** logs your spending covered by someone else, **I paid for them** logs money you lent or paid on their behalf, and **Settle up** records partial or full repayments. Enable **Previous debt** to record an existing balance without changing an account. People can be added inline, and the transaction list can be filtered by person. Tap the share button on a person's ledger for a **statement**: everything since you were last settled up, all time, or a custom date range, with the final amount owed, shared as a **PDF or JPG** receipt.
 - **Transfers** — first-class moves between your own accounts (salary sweeps, credit-card bill payments). Both account balances update, but transfers are excluded from income/spent stats, charts, and budgets, so analytics reflect real earning and spending only.
 - **Accounts** — bank, credit card, and cash accounts, grouped as **Banks / Cards / Others** everywhere they're listed. Balances are *computed* from transactions (no drift). Theme-colored gradient cards on the Home carousel with snap scrolling; card text auto-switches between light and dark for legibility in every theme.
 - **Credit cards** — credit limit with a utilization gauge and available credit; editable **current outstanding** (rebase to match your real statement anytime); optional **statement day** for the billing cycle, which splits the outstanding into **billed vs unbilled** on the account card. Paying a bill (a transfer into the card) drains the billed amount first.
@@ -64,6 +64,13 @@ Run the standalone checks for weighted/equal allocation, rounding, validation, a
 ```bash
 swiftc -module-cache-path /private/tmp/finlogue-split-module-cache Shared/Models/ExpenseSplit.swift Finlogue/Services/SplitPlan.swift Tests/ExpenseSplitChecks.swift -o /private/tmp/finlogue-expense-split-checks
 /private/tmp/finlogue-expense-split-checks
+```
+
+Statement checks (since-settled cut-off, custom ranges, balance brought forward):
+
+```bash
+swiftc -module-cache-path /private/tmp/finlogue-split-module-cache Finlogue/Services/PersonStatement.swift Tests/PersonStatementChecks.swift -o /private/tmp/finlogue-statement-checks
+/private/tmp/finlogue-statement-checks
 ```
 
 ---
