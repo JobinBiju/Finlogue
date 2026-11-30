@@ -121,7 +121,7 @@ struct PersonEditorView: View {
         .fontDesign(.rounded)
         .onAppear(perform: populate)
         .fullScreenCover(isPresented: $showPicker) {
-            AvatarPhotoPicker { data in
+            AvatarPhotoPicker(isPresented: $showPicker) { data in
                 photoData = data
                 photoChanged = true
             }

@@ -11,9 +11,10 @@ import SwiftUI
 import UIKit
 
 struct AvatarPhotoPicker: UIViewControllerRepresentable {
+    /// Cleared here on pick or cancel — the cover's own `dismiss` would leave
+    /// the flag set, and the next tap would have nothing to present.
+    @Binding var isPresented: Bool
     let onPick: (Data) -> Void
-
-    @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
@@ -23,12 +24,14 @@ struct AvatarPhotoPicker: UIViewControllerRepresentable {
         return picker
     }
 
-    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {
+        context.coordinator.parent = self
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-        private let parent: AvatarPhotoPicker
+        var parent: AvatarPhotoPicker
 
         init(_ parent: AvatarPhotoPicker) { self.parent = parent }
 
@@ -41,11 +44,11 @@ struct AvatarPhotoPicker: UIViewControllerRepresentable {
                 FinHaptics.success()
                 parent.onPick(data)
             }
-            parent.dismiss()
+            parent.isPresented = false
         }
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            parent.dismiss()
+            parent.isPresented = false
         }
     }
 }
