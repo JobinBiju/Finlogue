@@ -285,6 +285,11 @@ struct SettlementEditorView: View {
         } else {
             selectedAccountID = accounts.first?.id
         }
+        // Settle up starts from what's outstanding; the field stays editable
+        // for a partial payment. Lending starts empty.
+        if !lending, abs(person.outstanding) > 0.005 {
+            amountText = AmountInput.string(abs(person.outstanding))
+        }
         amountFocused = true
     }
 
