@@ -339,18 +339,23 @@ struct StatementReceipt: View {
                 entryRow(
                     date: statement.start, title: "Balance brought forward",
                     detail: statement.opening > 0 ? "\(person.name) owed" : "Owed to \(person.name)",
-                    signed: statement.opening
+                    signed: statement.opening,
+                    divider: !statement.lines.isEmpty
                 )
             }
             ForEach(statement.lines) { item in
-                entryRow(date: item.date, title: item.title, detail: item.detail, signed: item.effect)
+                entryRow(
+                    date: item.date, title: item.title, detail: item.detail, signed: item.effect,
+                    // The dashed rule below the list already closes the last row.
+                    divider: item.id != statement.lines.last?.id
+                )
             }
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 8)
     }
 
-    private func entryRow(date: Date?, title: String, detail: String?, signed: Double) -> some View {
+    private func entryRow(date: Date?, title: String, detail: String?, signed: Double, divider: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(date?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
                 .font(.system(size: 12, weight: .medium))
@@ -377,7 +382,9 @@ struct StatementReceipt: View {
         }
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(line.opacity(0.6)).frame(height: 0.5)
+            if divider {
+                Rectangle().fill(line.opacity(0.6)).frame(height: 0.5)
+            }
         }
     }
 
