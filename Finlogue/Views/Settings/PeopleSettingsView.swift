@@ -121,11 +121,7 @@ struct PeopleSettingsView: View {
             selectedPerson = person
         } label: {
             HStack(spacing: 12) {
-                Text(person.initials)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(Color(hex: person.colorHex), in: Circle())
+                PersonAvatar(person: person, size: 34)
                 Text(person.name)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(FinTheme.ink)

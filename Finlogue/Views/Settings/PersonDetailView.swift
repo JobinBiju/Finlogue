@@ -246,11 +246,7 @@ struct PersonDetailView: View {
     private var balanceSection: some View {
         Section {
             VStack(spacing: 18) {
-                Text(person.initials)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(Color(hex: person.colorHex), in: Circle())
+                PersonAvatar(person: person, size: 56)
 
                 VStack(spacing: 4) {
                     Text(balanceCaption)

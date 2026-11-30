@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import SwiftData
 
 struct SplitEditorView: View {
@@ -259,16 +260,13 @@ struct SplitEditorView: View {
     private func participantRow(person: Person, draft: Binding<SplitDraft>) -> some View {
         if plan.method == .shares {
             weightedRow(name: person.name, initials: person.initials, color: Color(hex: person.colorHex),
+                        photoData: person.photoData,
                         shares: draft.shares, amount: amount(for: draft.wrappedValue.id)) {
                 plan.participants.removeAll { $0.id == draft.wrappedValue.id }
             }
         } else {
             HStack(spacing: 10) {
-                Text(person.initials)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Color(hex: person.colorHex), in: Circle())
+                PersonAvatar(person: person, size: 32)
                 Text(person.name)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(FinTheme.ink)
@@ -314,22 +312,27 @@ struct SplitEditorView: View {
     }
 
     private func weightedRow(
-        name: String, initials: String?, color: Color, shares: Binding<Double>,
+        name: String, initials: String?, color: Color, photoData: Data? = nil, shares: Binding<Double>,
         amount: Double?, remove: (() -> Void)? = nil
     ) -> some View {
         let fraction = canApply && totalShares > 0 ? max(0, shares.wrappedValue / totalShares) : 0
         return VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Group {
-                    if let initials {
+                    if let photoData, UIImage(data: photoData) != nil {
+                        PersonAvatar(photoData: photoData, initials: initials ?? "", colorHex: "", size: 32)
+                    } else if let initials {
                         Text(initials).font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(color, in: Circle())
                     } else {
                         Image(systemName: "person.fill").font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(color, in: Circle())
                     }
                 }
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(color, in: Circle())
                 Text(name)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(FinTheme.ink)

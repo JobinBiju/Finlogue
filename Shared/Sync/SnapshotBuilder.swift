@@ -42,7 +42,7 @@ enum SnapshotBuilder {
             budgets: budgets.map(BudgetDTO.init),
             recurringRules: rules.map(RecurringRuleDTO.init),
             transactions: transactions.map(TransactionDTO.init),
-            people: people.map(PersonDTO.init),
+            people: people.map { PersonDTO(from: $0) },
             splits: splits.map(TransactionSplitDTO.init),
             creditGroups: creditGroups.map(CreditGroupDTO.init),
             recurringSplits: recurringSplits.map(RecurringSplitDTO.init)
@@ -223,6 +223,11 @@ enum SnapshotBuilder {
             person.colorHex = dto.colorHex
             person.createdAt = dto.createdAt
             person.updatedAt = dto.updatedAt
+            // Only snapshots that carry photos (backups) touch them; a watch
+            // snapshot never clears a photo on the phone.
+            if let photo = dto.photoBase64 {
+                person.photoData = Data(base64Encoded: photo)
+            }
         }
 
         // Transactions

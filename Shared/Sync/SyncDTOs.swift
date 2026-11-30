@@ -93,13 +93,17 @@ struct PersonDTO: Codable, Identifiable {
     var colorHex: String
     var createdAt: Date
     var updatedAt: Date
+    /// Avatar photo, base64 JPEG. Carried by backups only — the watch
+    /// snapshot is size-capped and the watch shows initials.
+    var photoBase64: String?
 
-    init(from person: Person) {
+    init(from person: Person, includePhoto: Bool = false) {
         id = person.id
         name = person.name
         colorHex = person.colorHex
         createdAt = person.createdAt
         updatedAt = person.updatedAt
+        photoBase64 = includePhoto ? person.photoData?.base64EncodedString() : nil
     }
 }
 

@@ -61,7 +61,9 @@ struct TransactionRowView: View {
     @ViewBuilder
     private var badge: some View {
         if transaction.isSettlement || transaction.paidByPerson, let person = transaction.person {
-            initialsBadge(person.initials, color: Color(hex: person.colorHex))
+            PersonAvatar(person: person, size: 18)
+                .overlay(Circle().strokeBorder(FinTheme.paper, lineWidth: 1.5))
+                .offset(x: 3, y: 3)
         } else if transaction.isSplit {
             Image(systemName: "person.2.fill")
                 .font(.system(size: 8, weight: .bold))

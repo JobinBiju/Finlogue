@@ -364,11 +364,28 @@ final class TransactionStore: ObservableObject {
 
     // MARK: People
 
+    /// What to do with a person's avatar photo on save.
+    enum PhotoChange {
+        case keep
+        case set(Data)
+        case remove
+    }
+
     @discardableResult
-    func savePerson(_ person: Person?, name: String, colorHex: String) -> Person {
+    func savePerson(
+        _ person: Person?, name: String, colorHex: String, photo: PhotoChange = .keep
+    ) -> Person {
+        func apply(_ change: PhotoChange, to person: Person) {
+            switch change {
+            case .keep: break
+            case .set(let data): person.photoData = data
+            case .remove: person.photoData = nil
+            }
+        }
         if let person {
             person.name = name
             person.colorHex = colorHex
+            apply(photo, to: person)
             person.updatedAt = .now
             persist()
             return person
@@ -378,6 +395,7 @@ final class TransactionStore: ObservableObject {
                 name: name,
                 colorHex: colorHex.isEmpty ? Person.color(forIndex: count) : colorHex
             )
+            apply(photo, to: created)
             context.insert(created)
             persist()
             return created

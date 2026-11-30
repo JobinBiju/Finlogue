@@ -48,7 +48,7 @@ enum BackupService {
             budgets: budgets.map(BudgetDTO.init),
             recurringRules: rules.map(RecurringRuleDTO.init),
             transactions: transactions.map(TransactionDTO.init),
-            people: people.map(PersonDTO.init),
+            people: people.map { PersonDTO(from: $0, includePhoto: true) },
             splits: splits.map(TransactionSplitDTO.init),
             creditGroups: creditGroups.map(CreditGroupDTO.init),
             recurringSplits: recurringSplits.map(RecurringSplitDTO.init)

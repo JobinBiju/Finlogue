@@ -17,6 +17,8 @@ final class Person {
     var colorHex: String
     var createdAt: Date
     var updatedAt: Date
+    /// A small square JPEG (see `AvatarPhoto`); initials are shown without one.
+    @Attribute(.externalStorage) var photoData: Data?
 
     /// Settlement (repayment) transactions attributed to this person. Declaring
     /// the inverse here lets SwiftData nullify them on delete instead of leaving

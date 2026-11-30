@@ -309,11 +309,7 @@ struct StatementReceipt: View {
                         .foregroundStyle(muted)
                 }
                 Spacer(minLength: 12)
-                Text(person.initials)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color(hex: person.colorHex), in: Circle())
+                PersonAvatar(person: person, size: 44)
             }
 
             VStack(alignment: .leading, spacing: 2) {
