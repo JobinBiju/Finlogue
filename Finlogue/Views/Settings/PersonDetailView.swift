@@ -380,23 +380,27 @@ struct PersonDetailView: View {
                 amountColor: FinTheme.ink
             )
         case .settlement(let transaction) where transaction.type == .income:
+            let custom = !TransactionStore.isGeneratedSettlementName(transaction.name, personName: person.name)
             row(
-                symbol: "arrow.down.left",
-                tint: FinTheme.green,
-                title: transaction.account == nil ? "Previous debt to \(person.name)" : "\(person.name) paid you",
+                symbol: transaction.category?.symbol ?? "arrow.down.left",
+                tint: transaction.category.map { Color(hex: $0.colorHex) } ?? FinTheme.green,
+                title: custom ? transaction.name
+                    : (transaction.account == nil ? "Previous debt to \(person.name)" : "\(person.name) paid you"),
                 date: entry.date,
-                breakdown: transaction.account.map { "To \($0.name)" },
+                breakdown: custom ? "\(person.name) paid you" : transaction.account.map { "To \($0.name)" },
                 amount: transaction.amount,
                 sign: "−",
                 amountColor: FinTheme.red
             )
         case .settlement(let transaction):
+            let custom = !TransactionStore.isGeneratedSettlementName(transaction.name, personName: person.name)
             row(
-                symbol: "arrow.up.right",
-                tint: FinTheme.coral,
-                title: transaction.account == nil ? "Previous debt from \(person.name)" : "You paid \(person.name)",
+                symbol: transaction.category?.symbol ?? "arrow.up.right",
+                tint: transaction.category.map { Color(hex: $0.colorHex) } ?? FinTheme.coral,
+                title: custom ? transaction.name
+                    : (transaction.account == nil ? "Previous debt from \(person.name)" : "You paid \(person.name)"),
                 date: entry.date,
-                breakdown: transaction.account.map { "From \($0.name)" },
+                breakdown: custom ? "You paid \(person.name)" : transaction.account.map { "From \($0.name)" },
                 amount: transaction.amount,
                 sign: "+",
                 amountColor: FinTheme.ink

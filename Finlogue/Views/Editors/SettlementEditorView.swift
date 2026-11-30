@@ -22,6 +22,7 @@ struct SettlementEditorView: View {
     @Environment(\.dismiss) private var dismiss
 
     @Query(sort: \Account.createdAt) private var accounts: [Account]
+    @Query(sort: \Category.sortOrder) private var categories: [Category]
 
     @State private var direction: SettlementDirection
     @State private var amountText = ""
@@ -29,7 +30,16 @@ struct SettlementEditorView: View {
     @State private var note = ""
     @State private var selectedAccountID: UUID?
     @State private var isPreviousDebt = false
+    @State private var name = ""
+    @State private var selectedCategoryID: UUID?
     @FocusState private var amountFocused: Bool
+
+    private var defaultName: String {
+        TransactionStore.settlementDefaultName(
+            direction: direction, account: isPreviousDebt ? nil : accounts.first { $0.id == selectedAccountID },
+            personName: person.name
+        )
+    }
 
     @AppStorage(AppSettings.lastAccountIDKey) private var lastAccountID = ""
 
@@ -193,6 +203,29 @@ struct SettlementEditorView: View {
                             .padding(.vertical, 8)
                     }
                 }
+                detailRow(label: "Name") {
+                    TextField(defaultName, text: $name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(FinTheme.ink)
+                        .multilineTextAlignment(.trailing)
+                        .submitLabel(.done)
+                }
+                Divider().overlay(FinTheme.lineSoft)
+                detailRow(label: "Category") {
+                    Menu {
+                        Button("None") { selectedCategoryID = nil }
+                        ForEach(categories) { category in
+                            Button {
+                                selectedCategoryID = category.id
+                            } label: {
+                                Label(category.name, systemImage: category.symbol)
+                            }
+                        }
+                    } label: {
+                        detailValue(categories.first { $0.id == selectedCategoryID }?.name ?? "None")
+                    }
+                }
+                Divider().overlay(FinTheme.lineSoft)
                 detailRow(label: "Date") {
                     ThemedDateField(date: $date, components: [.date, .hourAndMinute])
                 }
@@ -240,6 +273,10 @@ struct SettlementEditorView: View {
             note = settlement.note ?? ""
             selectedAccountID = settlement.account?.id
             isPreviousDebt = settlement.account == nil
+            selectedCategoryID = settlement.category?.id
+            if !TransactionStore.isGeneratedSettlementName(settlement.name, personName: person.name) {
+                name = settlement.name
+            }
             return
         }
         if let uuid = UUID(uuidString: lastAccountID),
@@ -255,15 +292,19 @@ struct SettlementEditorView: View {
         guard canSave, let amount else { return }
         let account = isPreviousDebt ? nil : accounts.first { $0.id == selectedAccountID }
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let category = categories.first { $0.id == selectedCategoryID }
         if let settlement {
             store.updateSettlement(
                 settlement, direction: direction, amount: amount, date: date,
-                account: account, note: trimmedNote.isEmpty ? nil : trimmedNote
+                account: account, note: trimmedNote.isEmpty ? nil : trimmedNote,
+                name: trimmedName.isEmpty ? nil : trimmedName, category: category
             )
         } else {
             store.recordSettlement(
                 person: person, direction: direction, amount: amount, date: date,
-                account: account, note: trimmedNote.isEmpty ? nil : trimmedNote
+                account: account, note: trimmedNote.isEmpty ? nil : trimmedNote,
+                name: trimmedName.isEmpty ? nil : trimmedName, category: category
             )
         }
         if let account { lastAccountID = account.id.uuidString }

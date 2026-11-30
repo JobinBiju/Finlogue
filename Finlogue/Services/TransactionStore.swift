@@ -178,22 +178,37 @@ final class TransactionStore: ObservableObject {
     /// income) or money you paid them (`.paid`, expense). Settlements move the
     /// account balance when one is chosen, but are kept out of income/expense
     /// stats and insights — the underlying spending was already counted.
+    /// The name a settlement gets when the user doesn't give it one.
+    nonisolated static func settlementDefaultName(
+        direction: SettlementDirection, account: Account?, personName: String
+    ) -> String {
+        "\(account == nil ? "Previous debt" : (direction == .received ? "Repayment" : "Paid")) · \(personName)"
+    }
+
+    /// Whether a settlement still carries a generated name (so rows can show
+    /// a friendlier line) rather than one the user typed.
+    nonisolated static func isGeneratedSettlementName(_ name: String, personName: String) -> Bool {
+        ["Previous debt", "Repayment", "Paid"].contains { name == "\($0) · \(personName)" }
+    }
+
     func recordSettlement(
         person: Person,
         direction: SettlementDirection,
         amount: Double,
         date: Date,
         account: Account?,
-        note: String?
+        note: String?,
+        name: String? = nil,
+        category: Category? = nil
     ) {
         let transaction = Transaction(
             type: direction == .received ? .income : .expense,
-            name: "\(account == nil ? "Previous debt" : (direction == .received ? "Repayment" : "Paid")) · \(person.name)",
+            name: name ?? Self.settlementDefaultName(direction: direction, account: account, personName: person.name),
             amount: amount,
             date: date,
             note: note,
             account: account,
-            category: nil,
+            category: category,
             person: person,
             isSettlement: true
         )
@@ -202,21 +217,24 @@ final class TransactionStore: ObservableObject {
     }
 
     /// Edits a settlement in place; the person and settlement flag stay as they
-    /// were. The name follows the direction, as when it was recorded.
+    /// were. Without a name, the generated one follows the direction.
     func updateSettlement(
         _ transaction: Transaction,
         direction: SettlementDirection,
         amount: Double,
         date: Date,
         account: Account?,
-        note: String?
+        note: String?,
+        name: String? = nil,
+        category: Category? = nil
     ) {
         let personName = transaction.person?.name ?? ""
         transaction.type = direction == .received ? .income : .expense
-        transaction.name = "\(account == nil ? "Previous debt" : (direction == .received ? "Repayment" : "Paid")) · \(personName)"
+        transaction.name = name ?? Self.settlementDefaultName(direction: direction, account: account, personName: personName)
         transaction.amount = amount
         transaction.date = date
         transaction.account = account
+        transaction.category = category
         transaction.note = note
         transaction.updatedAt = .now
         persist()

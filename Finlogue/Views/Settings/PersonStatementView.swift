@@ -200,12 +200,14 @@ extension Person {
             if transaction.isSettlement {
                 let received = transaction.type == .income
                 let earlier = transaction.account == nil
-                let title = switch (received, earlier) {
+                let generated = switch (received, earlier) {
                 case (true, false): "Payment from \(name)"
                 case (true, true): "Earlier balance owed to \(name)"
                 case (false, false): "Paid to \(name)"
                 case (false, true): "Earlier balance owed by \(name)"
                 }
+                let title = TransactionStore.isGeneratedSettlementName(transaction.name, personName: name)
+                    ? generated : transaction.name
                 return StatementLine(
                     id: transaction.id, date: transaction.date, title: title, detail: detail,
                     kind: received ? .theyPaid : .youPaid, amount: transaction.amount
