@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import PhotosUI
 
 struct PersonEditorView: View {
     var person: Person?
@@ -21,8 +20,6 @@ struct PersonEditorView: View {
 
     @State private var photoData: Data?
     @State private var photoChanged = false
-    @State private var pickedItem: PhotosPickerItem?
-    @State private var imageToCrop: UIImage?
     @State private var showPicker = false
 
     private var canSave: Bool {
@@ -123,22 +120,12 @@ struct PersonEditorView: View {
         .background(FinTheme.canvas)
         .fontDesign(.rounded)
         .onAppear(perform: populate)
-        .photosPicker(isPresented: $showPicker, selection: $pickedItem, matching: .images)
-        .onChange(of: pickedItem) { _, item in
-            guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
-                    imageToCrop = image
-                }
-                pickedItem = nil
-            }
-        }
-        .fullScreenCover(item: $imageToCrop) { image in
-            AvatarCropView(image: image) { data in
+        .fullScreenCover(isPresented: $showPicker) {
+            AvatarPhotoPicker { data in
                 photoData = data
                 photoChanged = true
             }
+            .ignoresSafeArea()
         }
     }
 
@@ -210,6 +197,3 @@ struct PersonEditorView: View {
     }
 }
 
-extension UIImage: @retroactive Identifiable {
-    public var id: ObjectIdentifier { ObjectIdentifier(self) }
-}

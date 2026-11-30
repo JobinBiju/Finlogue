@@ -56,16 +56,19 @@ struct PersonAvatar: View {
 enum AvatarPhoto {
     static let side: CGFloat = 320
 
-    /// Renders `rect` (in `image`'s point coordinates) as a `side`×`side`
-    /// JPEG. The image is drawn upright first, so EXIF orientation is baked in.
-    static func encode(_ image: UIImage, cropping rect: CGRect) -> Data? {
+    /// Renders the image's centre square as a `side`×`side` JPEG. Drawing
+    /// through a renderer bakes in EXIF orientation. The system picker's
+    /// edited image is already square, so the centre crop is a no-op there.
+    static func encode(_ image: UIImage) -> Data? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
+        let square = min(image.size.width, image.size.height)
+        let scale = side / square
         let output = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
             .image { _ in
-                let scale = side / rect.width
                 let drawRect = CGRect(
-                    x: -rect.minX * scale, y: -rect.minY * scale,
+                    x: -(image.size.width - square) / 2 * scale,
+                    y: -(image.size.height - square) / 2 * scale,
                     width: image.size.width * scale, height: image.size.height * scale
                 )
                 image.draw(in: drawRect)
